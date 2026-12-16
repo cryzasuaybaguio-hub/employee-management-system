@@ -1,0 +1,11 @@
+import {useState,type FormEvent} from 'react'
+import {Button,Checkbox,CloseButton,Dialog,Field,Input,Portal,Stack,Text} from '@chakra-ui/react'
+import {EMPTY_USER_FORM,USER_FIELDS,type AppUser,type UserFormValues} from '@/types/user'
+interface Props{open:boolean;user:AppUser|null;onClose:()=>void;onSubmit:(values:UserFormValues)=>Promise<void>}
+export default function UserFormDialog({open,user,onClose,onSubmit}:Props){
+ const [values,setValues]=useState<UserFormValues>(user?{full_name:user.full_name,email:user.email,is_admin:user.is_admin}:EMPTY_USER_FORM)
+ const [saving,setSaving]=useState(false);const [error,setError]=useState('')
+ const submit=async(e:FormEvent)=>{e.preventDefault();setError('');if(!values.full_name.trim()||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email.trim())){setError('Enter a full name and valid email address.');return}
+ setSaving(true);try{await onSubmit({...values,email:values.email.trim().toLowerCase()});onClose()}catch(err){setError(err instanceof Error?err.message:'Unable to send invitation.')}finally{setSaving(false)}}
+ return <Dialog.Root open={open} onOpenChange={d=>{if(!d.open)onClose()}} placement='center'><Portal><Dialog.Backdrop/><Dialog.Positioner px='1rem'><Dialog.Content maxW='28rem'><form onSubmit={submit}><Dialog.Header><Dialog.Title>Invite User</Dialog.Title></Dialog.Header><Dialog.Body><Stack gap='3'>{USER_FIELDS.map(f=><Field.Root key={f.key} required><Field.Label>{f.label}</Field.Label><Input type={f.key==='email'?'email':'text'} value={values[f.key]} onChange={e=>setValues(p=>({...p,[f.key]:e.target.value}))}/></Field.Root>)}<Checkbox.Root checked={values.is_admin} onCheckedChange={d=>setValues(p=>({...p,is_admin:!!d.checked}))}><Checkbox.HiddenInput/><Checkbox.Control/><Checkbox.Label>Grant administrator role</Checkbox.Label></Checkbox.Root><Text color='fg.muted' fontSize='xs'>Supabase sends an invitation email. The user will set their password through the invitation flow.</Text>{error&&<Text color='fg.error' fontSize='sm'>{error}</Text>}</Stack></Dialog.Body><Dialog.Footer><Button type='button' variant='outline' onClick={onClose}>Cancel</Button><Button type='submit' loading={saving}>Send Invitation</Button></Dialog.Footer><Dialog.CloseTrigger asChild><CloseButton size='sm'/></Dialog.CloseTrigger></form></Dialog.Content></Dialog.Positioner></Portal></Dialog.Root>
+}

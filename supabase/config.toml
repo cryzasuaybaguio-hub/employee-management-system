@@ -1,0 +1,5 @@
+project_id = "employee-management-system"
+
+[functions.ems-admin]
+# The handler verifies each bearer token via Auth getUser before any data access.
+verify_jwt = false
